@@ -1,227 +1,101 @@
-# SwiftDisc
+# SwiftDisc Wiki
 
-**SwiftDisc** is a modern, cross-platform Discord API library built natively in Swift for creating Discord bots and applications. It provides a production-ready solution with full support for Discord API v10, emphasizing Swift concurrency, type safety, and clean architecture.
+A modern, Swift-native Discord API library for building powerful bots with async/await, type-safe models, and production-ready features.
 
-## Overview
+---
 
-SwiftDisc is designed from the ground up to leverage Swift's modern features including async/await, structured concurrency, and strong typing. The library draws architectural inspiration from discord.py while implementing patterns idiomatically for the Swift ecosystem.
+## Quick Links
+- **Repository**: https://github.com/M1tsumi/SwiftDisc
+- **Examples**: https://github.com/M1tsumi/SwiftDisc/tree/main/Examples
+- **Issues**: https://github.com/M1tsumi/SwiftDisc/issues
+- **Discussions**: https://github.com/M1tsumi/SwiftDisc/discussions
+- **Join Discord**: https://discord.gg/6nS2KqxQtj
 
-### Key Features
+---
 
-- **🚀 Swift Concurrency First** — Built entirely on async/await and AsyncSequence for scalable, responsive applications
-- **🎯 Strongly Typed** — Comprehensive type-safe models that match Discord's API payloads exactly
-- **🌐 Cross-Platform** — Runs seamlessly on iOS, macOS, tvOS, watchOS, and Windows
-- **🏗️ Clean Architecture** — Clear separation between REST, Gateway, Models, and Client layers
-- **⚡ Production Ready** — Respects Discord rate limits and connection lifecycles out of the box
-- **Zero Dependencies** — No external dependencies required
-
-## Platform Support
-
-| Platform | Minimum Version |
-|----------|----------------|
-| iOS | 14.0+ |
-| macOS | 11.0+ |
-| tvOS | 14.0+ |
-| watchOS | 7.0+ |
-| Windows | Swift 5.9+ |
-
-> **Note:** WebSocket support on non-Apple platforms may vary across Swift Foundation implementations. SwiftDisc uses conditional compilation and abstraction layers to maintain Windows compatibility.
-
-## Installation
-
-SwiftDisc is distributed via Swift Package Manager. Add it to your `Package.swift`:
+## Installation (Swift Package Manager)
+Add to your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/M1tsumi/SwiftDisc.git", from: "0.7.0")
+    .package(url: "https://github.com/M1tsumi/SwiftDisc.git", from: "0.10.0")
 ]
-```
 
-Then add it to your target dependencies:
-
-```swift
 targets: [
-    .target(
-        name: "YourBot",
-        dependencies: ["SwiftDisc"]
-    )
+    .target(name: "YourBot", dependencies: ["SwiftDisc"]) 
 ]
 ```
+
+Minimums: iOS 14, macOS 11, tvOS 14, watchOS 7, Windows (Swift 5.9+).
+
+---
 
 ## Quick Start
-
-Here's a minimal bot that responds to Discord events:
-
 ```swift
 import SwiftDisc
 
 @main
-struct BotMain {
+struct MyFirstBot {
     static func main() async {
-        let token = ProcessInfo.processInfo.environment["DISCORD_TOKEN"] ?? "YOUR_BOT_TOKEN"
+        let token = ProcessInfo.processInfo.environment["DISCORD_BOT_TOKEN"] ?? ""
         let client = DiscordClient(token: token)
-        
         do {
-            // Connect with required intents
-            try await client.loginAndConnect(intents: [
-                .guilds,
-                .guildMessages,
-                .messageContent // Privileged intent - requires approval
-            ])
-            
-            // Process events as they arrive
+            try await client.loginAndConnect(intents: [.guilds, .guildMessages, .messageContent])
             for await event in client.events {
                 switch event {
                 case .ready(let info):
-                    print("✅ Connected as: \(info.user.username)")
-                case .messageCreate(let message):
-                    print("💬 [\(message.channel_id)] \(message.author.username): \(message.content)")
+                    print("✅ Bot is online as \(info.user.username)!")
+                case .messageCreate(let msg) where msg.content == "!hello":
+                    try await client.sendMessage(channelId: msg.channel_id, content: "Hello!")
                 default:
                     break
                 }
             }
         } catch {
-            print("❌ Error: \(error)")
+            print("SwiftDisc error: \(error)")
         }
     }
 }
 ```
 
-## Core Concepts
+Tips:
+- Enable necessary gateway intents in the Discord Developer Portal (e.g. `MESSAGE_CONTENT`).
+- Never hardcode tokens; prefer environment variables.
 
-### Gateway Intents
+---
 
-Discord uses Gateway Intents to control which events your bot receives. Intents are divided into:
+## Key Features
+- **Gateway**: Async event stream, heartbeats, resume, sharding.
+- **REST**: Channels, messages, guilds, roles, webhooks, slash commands.
+- **DX**: Type-safe APIs, clear errors, helpful utilities (embeds, components).
+- **Extras**: Autocomplete, file uploads, caching, permissions utilities.
 
-- **Standard Intents** (`.guilds`, `.guildMessages`) — Available to all bots
-- **Privileged Intents** (`.messageContent`) — Require explicit approval in the Discord Developer Portal
-
-⚠️ **Important:** The `.messageContent` intent is privileged and must be enabled in your bot's settings. Start with minimal intents and add more only as needed to reduce event volume and complexity.
-
-#### Enabling Privileged Intents
-
-1. Visit the [Discord Developer Portal](https://discord.com/developers/applications)
-2. Select your application
-3. Navigate to the "Bot" section
-4. Enable required privileged intents under "Privileged Gateway Intents"
-
-### DiscordClient
-
-The main entry point for interacting with Discord:
-
-```swift
-let client = DiscordClient(token: "YOUR_BOT_TOKEN")
-try await client.loginAndConnect(intents: [.guilds, .guildMessages])
-```
-
-### Event Processing
-
-SwiftDisc uses AsyncSequence for elegant event processing:
-
-```swift
-for await event in client.events {
-    switch event {
-    case .ready(let info):
-        // Bot is connected and ready
-    case .messageCreate(let message):
-        // New message received
-    case .guildCreate(let guild):
-        // Guild data received
-    }
-}
-```
-
-### REST API
-
-Make direct API calls when needed:
-
-```swift
-let user = try await client.getCurrentUser()
-try await client.sendMessage(channelId: "123456789", content: "Hello, Discord!")
-```
-
-## Current Implementation
-
-**Version:** 0.7.0
-
-SwiftDisc is in active development with the following components currently available:
-
-### REST API
-- GET/POST/PATCH/DELETE operations
-- JSON encoding/decoding with detailed error decoding
-- Per-route rate limiting with automatic retries and 429 handling
-- Structured error types
-- Initial endpoint coverage: Channels, Guilds, Interactions, Webhooks
-- Message sending with embeds (title/desc/color/footer/author/thumbnail/image/timestamp/fields)
-
-### Models
-- Snowflake identifiers
-- User, Channel, Message entities
-
-### Gateway
-- Connection scaffolding
-- Identify/Heartbeat with ACK tracking, resume/reconnect
-- Presence updates helper
-
-### Client API
-- `getCurrentUser()`
-- `sendMessage()`
-- `loginAndConnect()`
-- `events` AsyncSequence
-- Slash command management: create/list/delete/bulk overwrite (global/guild), options support
-
-### Testing
-- Basic initialization tests
-- Mock infrastructure in development
-
-## Architecture
-
-SwiftDisc is built on these core principles:
-
-1. **Type Safety** — Leverage Swift's type system to catch errors at compile time
-2. **Modern Concurrency** — Embrace async/await and structured concurrency
-3. **Clear Architecture** — Maintain strict boundaries between REST, Gateway, Models, and Client
-4. **Respect Limits** — Honor Discord's rate limits and connection lifecycle requirements
-5. **Cross-Platform First** — Support all Swift platforms from day one
-
-### Production-Ready Strengths
-
-- **Swift-native, async/await-first** — Embraces structured concurrency throughout (Gateway, REST, high-level routers)
-- **Cross-platform, including Windows** — Unified URLSession-based WebSocket adapter, tuned HTTP/WebSocket sessions, CI for macOS and Windows
-- **High-level developer ergonomics** — Prefix `CommandRouter` and `SlashCommandRouter` with typed accessors, subcommand paths, and error callbacks
-- **Resilience by design** — Actor-based `GatewayClient` and serialized `EventDispatcher` prevent race conditions; exponential backoff and session resume
-- **Modern message features** — Rich `Embed`, message `components` (buttons, selects), `attachments`, `mentions`, plus convenient send/edit helpers
-- **Pragmatic REST coverage + rate limits** — Per-route bucket limiter with global handling and retry-after; growing endpoints to cover the documented API
+---
 
 ## Examples
+- **Ping Bot**: Basic message handling
+- **Commands Bot**: Prefix routing and help
+- **Slash Bot**: Modern interactions
+- **File Upload Bot**: Multipart uploads with embeds
 
-SwiftDisc includes several example bots:
+Browse: https://github.com/M1tsumi/SwiftDisc/tree/main/Examples
 
-- **Ping bot:** `Examples/PingBot.swift`
-- **Prefix commands bot with help:** `Examples/CommandsBot.swift`
-- **Slash commands bot:** `Examples/SlashBot.swift`
+---
 
-## Roadmap
+## Help & Community
+- **Join Discord**: https://discord.gg/6nS2KqxQtj
+- **Documentation**: This wiki + README in the repo
+- **Report Issues**: https://github.com/M1tsumi/SwiftDisc/issues
+- **Propose Ideas**: https://github.com/M1tsumi/SwiftDisc/discussions
 
-### Gateway (Priority)
-- Complete Identify, Resume, and Reconnect logic
-- Robust heartbeat/ACK tracking with jitter
-- Comprehensive intent support
-- Priority event coverage: `READY`, `MESSAGE_CREATE`, `GUILD_CREATE`, `INTERACTION_CREATE`
-- Sharding support
-- Presence updates
+---
 
-### REST API
-- Per-route rate limiting with automatic retries
-- Detailed error payload decoding
-- Initial endpoint coverage: Channels, Guilds, Interactions, Webhooks
-- AsyncSequence as primary pattern with callback adapters
+## Contributing
+- Open an issue for major changes before a PR.
+- Follow Swift API Design Guidelines.
+- Include tests when possible.
 
-### High-Level API
-- Command framework (prefix commands)
-- Initial caching layer for users, guilds, channels, and recent messages
-- Helper utilities for common bot patterns
-
+License: MIT
 ### Cross-Platform
 - Custom WebSocket adapter path for Windows compatibility (URLSession-based adapter used across platforms)
 - Continuous integration for macOS and Windows
@@ -265,7 +139,7 @@ SwiftDisc includes several example bots:
 
 ## Community & Support
 
-- **Discord Server:** [Join the community](https://discord.com/invite/r4rCAXvb8d) for support, announcements, and discussions
+- **Discord Server:** [Join the community](https://discord.gg/6nS2KqxQtj) for support, announcements, and discussions
 - **GitHub Issues:** Report bugs and request features
 - **GitHub Discussions:** Ask questions and share your projects
 
